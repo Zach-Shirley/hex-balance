@@ -274,7 +274,7 @@ function scheduleAutoPass() {
   autoPassKey = key;
   autoPassTimer = setTimeout(() => {
     autoPassTimer = null;
-    if (remainingDiceDead() && canAct()) passRemaining();
+    if (screen === 'game' && remainingDiceDead() && canAct()) passRemaining();
   }, AUTO_PASS_MS);
 }
 
@@ -671,10 +671,10 @@ const KIND_WORD: Record<ActionKind, string> = {
 };
 
 function hint(): string {
-  if (state.phase === 'over') return `Game over: the board tipped toward ${playerName(state.loser!)}. Start a new game to play again.`;
+  if (state.phase === 'over') return `Game over: the board tipped toward ${playerName(state.loser!)}. ${online.mode === 'guest' ? 'Waiting for the host to start a new game.' : 'Start a new game to play again.'}`;
   if (!canAct() && state.turn === botColor()) return `The bot is playing ${playerName(state.turn)}. Watch its moves on the board and in the log.`;
   if (!canAct()) return `${playerName(state.turn)} is playing. You'll see their moves here.`;
-  if (state.phase === 'roll') return `${myColor() ? 'Your' : `${playerName(state.turn)}'s`} turn. Roll two dice; each die is one action.`;
+  if (state.phase === 'roll') return `${myColor() ? 'Your' : `${playerName(state.turn)}'s`} turn. Roll ${state.settings.diceCount === 3 ? 'three' : 'two'} dice; each die is one action.`;
   if (state.comboChoice) return 'Mother lode: pick the double combo you want. You roll again after using it.';
   if (remainingDiceDead()) return 'No legal move for the remaining dice. Passing the turn…';
   if (selected !== null) {
@@ -1025,6 +1025,7 @@ app.addEventListener('click', (event) => {
     return render();
   }
   if (act === 'to-title') {
+    slamLayer.replaceChildren();
     selected = null;
     screen = 'title';
     return render();

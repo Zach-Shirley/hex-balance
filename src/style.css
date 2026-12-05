@@ -1692,3 +1692,18 @@ details[open] > summary {
     min-height: calc(100vh - 34px);
   }
 }
+
+/* Touch screens: keep every control at least 40px tall. */
+@media (max-width: 700px), (hover: none) {
+  .ghost-btn,
+  .mode-btn,
+  .pop-btn {
+    min-height: 40px;
+  }
+  details > summary {
+    min-height: 40px;
+  }
+  .settings label.check {
+    padding: 6px 0;
+  }
+}
