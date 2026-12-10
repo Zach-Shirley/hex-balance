@@ -200,10 +200,35 @@ function resolveIntent(current: GameState, intent: Intent): GameState {
   }
 }
 
+const LOCAL_KEY = 'hex-balance-game';
+
+/** A hot-seat or bot game is kept on this device so a reload or a closed tab doesn't lose it. */
+function saveLocalGame() {
+  if (online.mode !== 'local') return;
+  try {
+    if (gameInProgress()) localStorage.setItem(LOCAL_KEY, JSON.stringify({ state: { ...state, log: state.log.slice(-40) }, opponent }));
+    else localStorage.removeItem(LOCAL_KEY);
+  } catch {
+    // storage unavailable: the game simply won't survive a reload
+  }
+}
+
+function loadLocalGame(): GameState | null {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LOCAL_KEY) ?? 'null');
+    if (!saved?.state?.stacks || (saved.opponent ?? null) !== opponent) return null;
+    const loaded: GameState = { ...saved.state, settings: normalizeSettings(saved.state.settings) };
+    return loaded.phase === 'over' ? null : loaded;
+  } catch {
+    return null;
+  }
+}
+
 function setState(next: GameState) {
   transition(state, next);
   state = next;
   selected = null;
+  saveLocalGame();
   saveHostState();
   host?.send(state);
   render();
@@ -674,7 +699,12 @@ function hint(): string {
   if (state.phase === 'over') return `Game over: the board tipped toward ${playerName(state.loser!)}. ${online.mode === 'guest' ? 'Waiting for the host to start a new game.' : 'Start a new game to play again.'}`;
   if (!canAct() && state.turn === botColor()) return `The bot is playing ${playerName(state.turn)}. Watch its moves on the board and in the log.`;
   if (!canAct()) return `${playerName(state.turn)} is playing. You'll see their moves here.`;
-  if (state.phase === 'roll') return `${myColor() ? 'Your' : `${playerName(state.turn)}'s`} turn. Roll ${state.settings.diceCount === 3 ? 'three' : 'two'} dice; each die is one action.`;
+  if (state.phase === 'roll') {
+    const roll = `${myColor() ? 'Your' : `${playerName(state.turn)}'s`} turn. Roll ${state.settings.diceCount === 3 ? 'three' : 'two'} dice; each die is one action.`;
+    if (state.turnNumber > 2) return roll;
+    const rival = other(state.turn);
+    return `<strong>Goal:</strong> tip the plate toward <strong class="c-${rival}">${playerName(rival)}</strong>. Weight far from the middle line counts most, so march your stacks onto ${playerName(rival)}'s half and build them up. ${roll}`;
+  }
   if (state.comboChoice) return 'Mother lode: pick the double combo you want. You roll again after using it.';
   if (remainingDiceDead()) return 'No legal move for the remaining dice. Passing the turn…';
   if (selected !== null) {
@@ -819,6 +849,8 @@ function settingsFields(): string {
 function readSettingsForm(): Settings {
   const input = (name: string) => app.querySelector<HTMLInputElement>(`input[name="${name}"]`)!;
   const num = (name: string) => Number(input(name).value);
+  const starting = Math.max(0, Math.min(5, Math.round(num('startingPieces') || 0)));
+  const limit = Math.max(0, Math.min(99, Math.round(num('pieceLimit') || 0)));
   return {
     boardMass: Math.max(0, num('boardMass') || 0),
     startingPieces: Math.max(0, Math.min(5, Math.round(num('startingPieces') || 0))),
@@ -826,7 +858,8 @@ function readSettingsForm(): Settings {
     overheat: input('overheat').checked,
     towerBreak: input('towerBreak').checked,
     diceCount: input('threeDice').checked ? 3 : 2,
-    pieceLimit: Math.max(0, Math.min(99, Math.round(num('pieceLimit') || 0))),
+    // Three spawn slots each start with `starting` pieces; a lower cap would block every spawn and reinforce.
+    pieceLimit: limit > 0 ? Math.max(limit, starting * 3 + 1) : 0,
   };
 }
 
@@ -947,6 +980,8 @@ function resultCard(): string {
 }
 
 const ICON_ROTATE = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 4v5h-5" /></svg>';
+const ICON_SOUND_ON = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></svg>';
+const ICON_SOUND_OFF = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM17 9.5l5 5M22 9.5l-5 5" /></svg>';
 const ICON_MENU = '<svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>';
 
 function render() {
@@ -964,6 +999,7 @@ function render() {
     <header class="top">
       <div class="brand">${LOGO}<span>Hex Balance</span></div>
       <div class="top-actions">
+        <button class="ghost-btn icon-btn" data-act="mute" title="${muted ? 'Turn sound on' : 'Turn sound off'}" aria-label="${muted ? 'Turn sound on' : 'Turn sound off'}" aria-pressed="${muted}">${muted ? ICON_SOUND_OFF : ICON_SOUND_ON}</button>
         <button class="ghost-btn" data-act="rotate" title="Turn the board around">${ICON_ROTATE}<span class="long">Rotate</span></button>
         ${corner}
       </div>
@@ -1012,6 +1048,16 @@ app.addEventListener('click', (event) => {
     return dispatch({ type: 'new' });
   }
   if (act === 'rotate') return rotateView();
+  if (act === 'mute') {
+    muted = !muted;
+    try {
+      localStorage.setItem('hex-balance-muted', muted ? '1' : '0');
+    } catch {
+      // preference lasts for this visit only
+    }
+    if (!muted) SOUNDS.place();
+    return render();
+  }
   const opp = el.closest<HTMLElement>('[data-opponent]')?.dataset.opponent;
   if (opp) {
     setupOpponent = BOT_LEVELS.includes(opp as BotLevel) ? (opp as BotLevel) : null;
@@ -1131,6 +1177,66 @@ const slamLayer = document.createElement('div');
 slamLayer.className = 'slam-layer';
 document.body.append(slamLayer);
 
+// ---------- Sound ----------
+
+let muted = (() => {
+  try {
+    return localStorage.getItem('hex-balance-muted') === '1';
+  } catch {
+    return false;
+  }
+})();
+let audio: AudioContext | null = null;
+
+/** A short synthesised tone; nothing is loaded. Browsers only allow sound after a tap or key press. */
+function tone(freq: number, ms: number, type: OscillatorType = 'sine', gain = 0.06, slideTo?: number, delayMs = 0) {
+  if (muted) return;
+  try {
+    audio ??= new AudioContext();
+    if (audio.state === 'suspended') void audio.resume();
+    const t = audio.currentTime + delayMs / 1000;
+    const osc = audio.createOscillator();
+    const g = audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + ms / 1000);
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
+    osc.connect(g).connect(audio.destination);
+    osc.start(t);
+    osc.stop(t + ms / 1000 + 0.02);
+  } catch {
+    // no audio on this device
+  }
+}
+
+const SOUNDS = {
+  roll: () => [0, 55, 110, 170].forEach((d, i) => tone(520 + i * 70, 45, 'square', 0.03, undefined, d)),
+  place: () => tone(190, 90, 'triangle', 0.09, 120),
+  move: () => tone(300, 70, 'triangle', 0.06, 240),
+  strike: () => tone(140, 140, 'sawtooth', 0.06, 60),
+  combo: () => [0, 90, 180].forEach((d, i) => tone(440 * [1, 1.25, 1.5][i], 140, 'triangle', 0.06, undefined, d)),
+  bad: () => tone(200, 260, 'sawtooth', 0.05, 90),
+  tip: () => tone(260, 900, 'sawtooth', 0.08, 40),
+  win: () => [0, 130, 260, 420].forEach((d, i) => tone([523, 659, 784, 1047][i], 220, 'triangle', 0.07, undefined, 700 + d)),
+};
+
+function soundFor(prev: GameState, next: GameState) {
+  if (screen !== 'game' || next === prev) return;
+  if (next.phase === 'over' && prev.phase !== 'over') {
+    SOUNDS.tip();
+    if (myColor() === null || next.loser !== myColor()) SOUNDS.win();
+    return;
+  }
+  if (next.combo && next.combo.name !== prev.combo?.name) return next.combo.tone === 'bad' ? SOUNDS.bad() : SOUNDS.combo();
+  if (next.event && next.event !== prev.event) return SOUNDS.bad();
+  if (next.phase === 'act' && prev.phase === 'roll') return SOUNDS.roll();
+  const kind = next.lastAction && next.lastAction.seq !== prev.lastAction?.seq ? next.lastAction.action.kind : null;
+  if (kind === 'strike' || kind === 'convert') SOUNDS.strike();
+  else if (kind === 'move' || kind === 'split') SOUNDS.move();
+  else if (kind) SOUNDS.place();
+}
+
 function slam(title: string, sub: string, tone: string) {
   if (screen !== 'game') return;
   const el = document.createElement('div');
@@ -1142,6 +1248,7 @@ function slam(title: string, sub: string, tone: string) {
 
 /** Called with the old and new state on every change, local or from the network. */
 function transition(prev: GameState, next: GameState) {
+  soundFor(prev, next);
   if (next.combo && next.combo.name !== prev.combo?.name) slam(next.combo.name, next.combo.text, next.combo.tone);
   else if (next.event && next.event !== prev.event) slam(/broke through/.test(next.event) ? 'Breakthrough' : 'Overheated', '', 'bad');
 }
@@ -1161,5 +1268,6 @@ if (joinCode) startGuest(joinCode);
 else if (hostCode) startHost(hostCode, true);
 else {
   if (opponent) setYaw(Math.PI);
+  state = loadLocalGame() ?? state;
   render();
 }

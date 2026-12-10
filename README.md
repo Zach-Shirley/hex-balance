@@ -96,10 +96,20 @@ Hosted on Vercel at https://hex-balance.vercel.app. Pushes to `main` on GitHub (
 - the bots against people other than Zach (Zach did beat an earlier Medium; that led to the current version);
 - the bots under three dice, breaking point and forced moves since the latest bot revision. In an earlier version, Hard's edge over Medium nearly disappeared with three dice (6–5).
 
+**Quality pass, 2026-12-10** (checked locally at 375 px and at desktop width, with no console errors):
+- an Easy bot game on a phone-size screen, started by tapping through the menu and played for 18 turns;
+- a reload mid-game, then **Continue current game**, which restored the same turn;
+- a win reached from a set-up position, with the result card fitting a phone screen and **Play again** starting a fresh game;
+- the sound toggle, which is remembered between visits.
+
+Sound was checked only by its toggle and for errors; nobody has listened to it yet.
+
 ## Known limitations
 
 - The rules are a best-effort reconstruction. Die 4 (strike) is a guess, and the movement, spawning and starting-piece details are assumptions (see the table below).
 - **Online play** has no accounts and no server of its own. It uses PeerJS's free public servers, so it depends on their uptime. The host's tab must stay open, and the guest has to trust the host's dice.
+- **Saved games:** a bot or hot-seat game in progress is kept in the browser, so a reload does not lose it. Clearing site data does.
+- **Sound** is a handful of synthesised tones, with a mute button in the header.
 - **The bots** play Blue only. They are tuned against each other, not against people. On big combo turns they think for up to about 2 seconds.
 
 ## How it was built

@@ -616,7 +616,7 @@ kbd {
 }
 .piece-count {
   text-anchor: middle;
-  font-size: 17px;
+  font-size: 21px;
   font-weight: 700;
   fill: #fff;
   stroke: rgba(0, 0, 0, 0.4);
@@ -1705,5 +1705,45 @@ details[open] > summary {
   }
   .settings label.check {
     padding: 6px 0;
+  }
+}
+
+/* ---------- Quality pass, 2026-12-10 ---------- */
+
+.icon-btn {
+  padding: 9px 11px;
+}
+.pchip-turn {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.hint strong {
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  /* The stands may run off the screen edge: the plate itself gets about a fifth more room. */
+  .stage {
+    overflow-x: clip;
+    margin: 0 -12px;
+    padding: 0 12px;
+  }
+  .stage-row .tilt {
+    margin-left: -42px;
+    margin-right: -4px;
+  }
+  .meter {
+    position: relative;
+    z-index: 2;
+  }
+  .pchip-name small,
+  .pchip-stat {
+    font-size: 0.7rem;
+  }
+  .pchip-turn {
+    font-size: 0.64rem;
+    letter-spacing: 0.04em;
   }
 }
