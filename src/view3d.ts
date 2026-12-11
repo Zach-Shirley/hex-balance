@@ -240,6 +240,8 @@ export function renderBoard(view: BoardView): RenderedBoard {
 
   /** Overheat countdowns, drawn above the stacks so a piece on the slot never hides them. */
   const heatBadges: [number, number, number][] = [];
+  /** Heat building on a slot that is not locked yet: shown as pips, since a stack usually covers the slot's glow. */
+  const heatPips: [number, number, number][] = [];
   // Slots, grouped so a theme can light them all with one filter.
   out.push('<g class="slots">');
   const spawnOwner = new Map<number, Player>([...SPAWNS.red.map((id) => [id, 'red'] as const), ...SPAWNS.blue.map((id) => [id, 'blue'] as const)]);
@@ -267,6 +269,7 @@ export function renderBoard(view: BoardView): RenderedBoard {
       const [tx, ty] = P([cx, cy, 0]).p;
       out.push(`<polygon class="heat-glow ${heatCls}" points="${hex(R - 3)}" />`);
       if (h!.cooldown > 1) heatBadges.push([tx, ty, h!.cooldown - 1]);
+      else if (h!.cooldown === 0 && h!.heat > 0) heatPips.push([tx, ty, h!.heat]);
     }
     // A recessed well: the rim at plate level, and a smaller, darker floor a little below it.
     const wellFloor = fmt(hex2(cx, cy, R - 7).map(([x, y]) => P([x, y, -5]).p));
@@ -366,6 +369,12 @@ export function renderBoard(view: BoardView): RenderedBoard {
     }
   }
 
+  for (const [x, y, n] of heatPips) {
+    // Lifted above whatever stack stands on the slot.
+    const lift = 30;
+    const dots = [0, 1, 2].map((i) => `<circle class="${i < n ? 'on' : 'off'}" cx="${(i - 1) * 9}" r="3" />`).join('');
+    out.push(`<g class="heat-pips" transform="translate(${x.toFixed(1)} ${(y - lift).toFixed(1)})"><rect x="-17" y="-7" width="34" height="14" rx="7" />${dots}</g>`);
+  }
   for (const [x, y, n] of heatBadges) {
     out.push(`<g class="heat-badge" transform="translate(${x.toFixed(1)} ${(y - 30).toFixed(1)})"><circle r="11" /><text y="5">${n}</text></g>`);
   }

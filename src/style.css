@@ -1747,3 +1747,59 @@ details[open] > summary {
     letter-spacing: 0.04em;
   }
 }
+
+/* Overheat pips: heat building on a spawn slot (three locks it). */
+.heat-pips {
+  pointer-events: none;
+}
+.heat-pips rect {
+  fill: rgba(30, 12, 6, 0.92);
+  stroke: var(--k-strike);
+  stroke-width: 1.2;
+}
+.heat-pips .on {
+  fill: var(--k-strike);
+}
+.heat-pips .off {
+  fill: rgba(255, 255, 255, 0.16);
+}
+/* Punched holes: a hot torn rim, so they never read as an ordinary empty cell. */
+.hole-wall {
+  stroke: #ff8a3d;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 0 5px rgba(255, 110, 40, 0.8));
+}
+.hole-through {
+  fill: #5a1220;
+}
+
+/* Phones: four or five dice (combos) pack into one tighter grid so the pinned console stays short. */
+@media (max-width: 700px) {
+  .dice-row.dice-many {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .dice-row.dice-many .die {
+    padding: 5px 6px;
+    gap: 6px;
+  }
+  .dice-row.dice-many .die-face {
+    width: 24px;
+    height: 24px;
+  }
+  .dice-row.dice-many .die-status {
+    display: none;
+  }
+  .dice-row.dice-many .die-label {
+    font-size: 0.7rem;
+  }
+  .actions-panel .combo {
+    margin-bottom: 6px;
+    padding: 6px 10px;
+    font-size: 0.76rem;
+  }
+  #app:has(.dice-many),
+  #app:has(.actions-panel .combo) {
+    padding-bottom: 300px;
+  }
+}

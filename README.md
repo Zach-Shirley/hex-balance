@@ -104,6 +104,13 @@ Hosted on Vercel at https://hex-balance.vercel.app. Pushes to `main` on GitHub (
 
 Sound was checked only by its toggle and for errors; nobody has listened to it yet.
 
+**Second quality pass, 2026-12-11** (locally, sound muted, no console errors):
+- **A full game:** one game against the Easy bot ran to its natural end at turn 48, with 64 pieces on the board, and showed the win card. The first 31 turns were played by tapping the board; a scripted player using the Medium bot's choices finished it.
+- **Online, two tabs:** the guest saw the host's moves, the guest's tapped move was applied, and the game-over card showed on both sides ("You win" for the host, "You lose" and "waiting for the host" for the guest).
+- **Experiments:** three dice, overheating spawns and breaking point were looked at on desktop and at 375 px, from set-up positions. Two things were fixed: heat on a spawn slot now shows as pips above the slot, and punched holes have a bright rim.
+
+That full game is the only one timed: 48 turns is long, and games get slower to finish as pieces pile up, because every piece raises the torque needed to tip.
+
 ## Known limitations
 
 - The rules are a best-effort reconstruction. Die 4 (strike) is a guess, and the movement, spawning and starting-piece details are assumptions (see the table below).
