@@ -1803,3 +1803,9 @@ details[open] > summary {
     padding-bottom: 300px;
   }
 }
+
+/* Phones on their side: a smaller title, so the start button is on screen */
+@media (max-height: 500px) and (orientation: landscape) {
+  .title-inner .title-mark { display: none; }
+  .title-inner .title-name { font-size: 54px; }
+}
