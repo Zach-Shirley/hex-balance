@@ -300,6 +300,7 @@ function scheduleAutoPass() {
   autoPassTimer = setTimeout(() => {
     autoPassTimer = null;
     if (screen === 'game' && remainingDiceDead() && canAct()) passRemaining();
+    else autoPassKey = ''; // the menu is open: start the pass again on return
   }, AUTO_PASS_MS);
 }
 
@@ -1081,6 +1082,7 @@ app.addEventListener('click', (event) => {
     return render();
   }
   if (act === 'start' || (act === 'host' && screen === 'setup')) {
+    if (gameInProgress() && !confirm('Start a new game? The current game will be lost.')) return;
     const settings = readSettingsForm();
     saveSettings(settings);
     state = newGame(settings);
